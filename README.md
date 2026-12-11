@@ -2,7 +2,14 @@
 
 승인된 기획·디자인을 바탕으로 만든 Next.js + FastAPI + PostgreSQL 기반 로컬 개발 시스템입니다. 현재 **공통·권한·기준정보와 생산·재고·품질·LOT·출하의 핵심 흐름**을 구현했습니다. 로컬 예시 사업장은 합성 데이터입니다. 수주·발주·계획·문서·품질·설비·집계·AI·설정을 포함해 원문 79개 항목에 대응하는 로컬 기본 화면을 제공합니다. 실제 장비·원격 AI 서비스의 운영 연결은 아직 검증하지 않았습니다.
 
-## 접속
+## 운영 배포
+
+- Hostinger VPS: [두손푸드 MES](https://doosonfood.187.52.127.215.sslip.io)
+- Docker 프로젝트: `doosonfood-mes` (웹·API·DB 3개 컨테이너)
+- 운영 사업장: `DS-001` 두손푸드. 개발용 합성 데이터와 분리된 새 DB입니다.
+- 배포·백업·복구: [Hostinger 운영 가이드](docs/deployment/hostinger.md)
+
+## 로컬 접속
 
 - 웹: http://localhost:3000
 - API 문서: http://127.0.0.1:8000/docs

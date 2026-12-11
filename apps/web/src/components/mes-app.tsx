@@ -679,7 +679,7 @@ function Overview({ ctx }: { ctx: Context }) {
             <span>
               제조 운영 메뉴에서 입고·생산·검사·출하를 처리하세요.
               <br />
-              현재 수치는 합성 기준정보이며 생산 실적이 아닙니다.
+              상단 수치는 선택 사업장의 기준정보 등록 현황입니다.
             </span>
           </div>
         </section>
