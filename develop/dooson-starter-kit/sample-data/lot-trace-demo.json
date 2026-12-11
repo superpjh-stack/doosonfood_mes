@@ -1,0 +1,94 @@
+{
+  "kind": "synthetic-scenario-not-api-payload",
+  "description": "모든 명칭·코드·수량은 예시. 운영 시드 또는 품질 판정 기준으로 사용하지 않음.",
+  "lots": [
+    {
+      "id": "RAW-A",
+      "type": "RAW",
+      "name": "원재료 A (예시)"
+    },
+    {
+      "id": "RAW-B",
+      "type": "RAW",
+      "name": "원재료 B (예시)"
+    },
+    {
+      "id": "WIP-A",
+      "type": "WIP",
+      "name": "배합 A (예시)"
+    },
+    {
+      "id": "FG-A",
+      "type": "FG",
+      "name": "완제품 A (예시)",
+      "produced_qty": 60,
+      "unit": "EA"
+    },
+    {
+      "id": "FG-B",
+      "type": "FG",
+      "name": "완제품 B (예시)",
+      "produced_qty": 40,
+      "unit": "EA"
+    }
+  ],
+  "lineage": [
+    {
+      "parent": "RAW-A",
+      "child": "WIP-A"
+    },
+    {
+      "parent": "RAW-B",
+      "child": "WIP-A"
+    },
+    {
+      "parent": "WIP-A",
+      "child": "FG-A"
+    },
+    {
+      "parent": "WIP-A",
+      "child": "FG-B"
+    }
+  ],
+  "shipments": [
+    {
+      "id": "SHIP-A",
+      "lot": "FG-A",
+      "qty": 20,
+      "unit": "EA",
+      "customer": "가상 고객 (예시)"
+    }
+  ],
+  "remaining_inventory": [
+    {
+      "lot": "FG-A",
+      "qty": 40,
+      "unit": "EA"
+    },
+    {
+      "lot": "FG-B",
+      "qty": 40,
+      "unit": "EA"
+    }
+  ],
+  "expected": {
+    "backward_FG_A": [
+      "WIP-A",
+      "RAW-A",
+      "RAW-B"
+    ],
+    "forward_RAW_A": [
+      "WIP-A",
+      "FG-A",
+      "FG-B"
+    ],
+    "affected_shipments_RAW_A": [
+      "SHIP-A"
+    ]
+  },
+  "notes": [
+    "원자재 투입량·수율은 이 fixture 범위 밖이며 실제 계약 확정 후 추가한다.",
+    "출하 연계 미지원 버전에서는 출하 시나리오를 미지원으로 기록한다.",
+    "품질 이탈 수치는 제공하지 않으며 승인 기준서로 별도 fixture를 만든다."
+  ]
+}
