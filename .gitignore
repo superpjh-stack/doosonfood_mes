@@ -16,3 +16,6 @@ test-results/
 
 # Local source reference documents and archives
 /ref/
+
+.secrets/
+backups/

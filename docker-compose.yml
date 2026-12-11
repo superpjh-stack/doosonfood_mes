@@ -1,0 +1,75 @@
+name: doosonfood-mes
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dooson
+      POSTGRES_USER: dooson
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique database password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dooson -d dooson"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  api:
+    image: doosonfood-mes-api:${MES_VERSION:-local}
+    build: ./services/api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://dooson:${POSTGRES_PASSWORD}@db:5432/dooson
+      ENVIRONMENT: production
+      ALLOWED_ORIGINS: ${MES_ORIGIN:?Set the HTTPS application origin}
+      SECURE_COOKIES: "true"
+      INITIAL_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      INITIAL_ADMIN_USERNAME: admin
+      INITIAL_SITE_CODE: DS-001
+      INITIAL_SITE_NAME: 두손푸드
+    secrets: [admin_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend, application]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    logging: *logging
+  web:
+    image: doosonfood-mes-web:${MES_VERSION:-local}
+    build:
+      context: ./apps/web
+      args:
+        API_ORIGIN: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      application:
+      gateway:
+        aliases: [doosonfood-mes-web]
+    ports:
+      - "127.0.0.1:${MES_LOCAL_PORT:-8043}:3000"
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    logging: *logging
+volumes:
+  database:
+networks:
+  backend:
+    internal: true
+  application:
+  gateway:
+    external: true
+    name: ${MES_GATEWAY_NETWORK:?Set the existing HTTPS gateway network}
+secrets:
+  admin_password:
+    file: ./.secrets/admin_password

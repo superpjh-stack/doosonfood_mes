@@ -15,14 +15,16 @@ from app.infrastructure.models import Membership, Role, Site, User
 from app.infrastructure.security import PERMISSIONS, password_hasher
 
 
-async def bootstrap(username, name, password, demo=False):
+async def bootstrap(
+    username, name, password, demo=False, site_code="DS-DEMO", site_name="두손푸드 · 예시 사업장"
+):
     async with SessionLocal() as db:
         if await db.scalar(select(User).where(User.username == username)):
             print("이미 존재하는 사용자입니다. 비밀번호와 데이터는 변경하지 않았습니다.")
             return False
-        site = await db.scalar(select(Site).where(Site.code == "DS-DEMO"))
+        site = await db.scalar(select(Site).where(Site.code == site_code))
         if not site:
-            site = Site(code="DS-DEMO", name="두손푸드 · 예시 사업장")
+            site = Site(code=site_code, name=site_name)
             db.add(site)
             await db.flush()
         role = await db.scalar(select(Role).where(Role.site_id == site.id, Role.protected.is_(True)))
@@ -101,7 +103,7 @@ async def bootstrap(username, name, password, demo=False):
                 )
             )
         await db.commit()
-        print("로컬 관리자와 요청된 합성 데이터를 준비했습니다.")
+        print("관리자와 요청된 초기 데이터를 준비했습니다.")
         return True
 
 
