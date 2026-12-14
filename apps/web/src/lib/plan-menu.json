@@ -1,0 +1,458 @@
+[
+  {
+    "group": "기준정보관리",
+    "title": "제품품목관리",
+    "target": "/product",
+    "note": "",
+    "key": "plan-01",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "BOM(레시피)관리",
+    "target": "/bom",
+    "note": "",
+    "key": "plan-02",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "공정작업표준관리",
+    "target": "/document",
+    "note": "작업표준은 문서 등록·발행·개정으로 관리합니다.",
+    "key": "plan-03",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "품질기준관리",
+    "target": "/quality/inspection-standard",
+    "note": "",
+    "key": "plan-04",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "거래처관리",
+    "target": "/customer",
+    "note": "",
+    "key": "plan-05",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "작업자관리",
+    "target": "/worker",
+    "note": "",
+    "key": "plan-06",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "공통코드관리",
+    "target": "/master-code",
+    "note": "",
+    "key": "plan-07",
+    "pending": false
+  },
+  {
+    "group": "기준정보관리",
+    "title": "설비라인정보관리",
+    "target": "/equipment/master",
+    "note": "설비 등록 화면입니다. 라인 정보는 추가 업무의 생산 라인에서 관리합니다.",
+    "key": "plan-08",
+    "pending": false
+  },
+  {
+    "group": "수주생산계획관리",
+    "title": "수주등록조회",
+    "target": "/sales-order",
+    "note": "",
+    "key": "plan-09",
+    "pending": false
+  },
+  {
+    "group": "수주생산계획관리",
+    "title": "수주변경이력관리",
+    "target": "/settings/audit-log",
+    "note": "수주 관련 처리 이력을 제공합니다. 변경 전후 값 비교는 제공하지 않습니다.",
+    "key": "plan-10",
+    "pending": false
+  },
+  {
+    "group": "수주생산계획관리",
+    "title": "납기캘린더조회",
+    "target": "/sales-order/calendar",
+    "note": "월 달력과 날짜별 수주 목록으로 납기를 확인합니다.",
+    "key": "plan-11",
+    "pending": false
+  },
+  {
+    "group": "수주생산계획관리",
+    "title": "수주대비출고현황",
+    "target": "/monitoring/sales-order",
+    "note": "",
+    "key": "plan-12",
+    "pending": false
+  },
+  {
+    "group": "수주생산계획관리",
+    "title": "생산계획수립",
+    "target": "/production-plan",
+    "note": "",
+    "key": "plan-13",
+    "pending": false
+  },
+  {
+    "group": "재고물류관리",
+    "title": "원자재재고관리",
+    "target": "/inventory/raw-material",
+    "note": "",
+    "key": "plan-14",
+    "pending": false
+  },
+  {
+    "group": "재고물류관리",
+    "title": "완제품재고관리",
+    "target": "/inventory/finished",
+    "note": "",
+    "key": "plan-15",
+    "pending": false
+  },
+  {
+    "group": "재고물류관리",
+    "title": "자재이동이력관리",
+    "target": "/inventory/movements",
+    "note": "입고·투입·생산·출하 원장을 조회합니다. 창고 간 이동 등록은 미구현입니다.",
+    "key": "plan-16",
+    "pending": false
+  },
+  {
+    "group": "재고물류관리",
+    "title": "입고이력조회",
+    "target": "/inventory/receipts",
+    "note": "",
+    "key": "plan-17",
+    "pending": false
+  },
+  {
+    "group": "재고물류관리",
+    "title": "거래처별출하관리",
+    "target": "/shipping",
+    "note": "",
+    "key": "plan-18",
+    "pending": false
+  },
+  {
+    "group": "생산관리",
+    "title": "작업지시서관리",
+    "target": "/production",
+    "note": "",
+    "key": "plan-19",
+    "pending": false
+  },
+  {
+    "group": "생산관리",
+    "title": "공정실적수집관리",
+    "target": "/monitoring/work-orders",
+    "note": "현재 작업지시 실적 조회입니다. 공정별 설비 자동 실적 수집은 미구현입니다.",
+    "key": "plan-20",
+    "pending": false
+  },
+  {
+    "group": "생산관리",
+    "title": "라인가동현황조회",
+    "target": "/c/equipment-monitoring",
+    "note": "설비 통합 모니터링을 공유합니다. 실장비 연결 전 상태를 구분합니다.",
+    "key": "plan-21",
+    "pending": false
+  },
+  {
+    "group": "생산관리",
+    "title": "가열조리가동현황조회",
+    "target": "/c/equipment-monitoring",
+    "note": "가열조리 수집 준비와 선택 설비의 수신 참고 정보를 제공합니다. 전용 자동 수집·실장비 연결은 미구현입니다.",
+    "key": "plan-22",
+    "pending": false
+  },
+  {
+    "group": "품질관리",
+    "title": "공정점검관리",
+    "target": "/c/process-log",
+    "note": "현재 발행 기준과 단일 측정값을 비교합니다.",
+    "key": "plan-23",
+    "pending": false
+  },
+  {
+    "group": "품질관리",
+    "title": "온도시간이력관리",
+    "target": "/c/process-log",
+    "note": "다항목 온도·시간 자동 수집 이력은 미구현입니다. 현재 수동 공정 기록을 제공합니다.",
+    "key": "plan-24",
+    "pending": false
+  },
+  {
+    "group": "품질관리",
+    "title": "품질이슈관리",
+    "target": "/quality/nonconformance",
+    "note": "",
+    "key": "plan-25",
+    "pending": false
+  },
+  {
+    "group": "X-Ray검사관리",
+    "title": "X-Ray검사결과조회",
+    "target": "/quality/xray",
+    "note": "장비 자동 연동 전에는 담당자 입력 기록을 조회합니다.",
+    "key": "plan-26",
+    "pending": false
+  },
+  {
+    "group": "X-Ray검사관리",
+    "title": "불합격이력조회",
+    "target": "/quality/xray",
+    "note": "X-Ray 확정 기록 중 부적합 또는 불합격 수량이 있는 이력을 조회합니다.",
+    "key": "plan-27",
+    "pending": false
+  },
+  {
+    "group": "X-Ray검사관리",
+    "title": "재검/폐기관리",
+    "target": "/quality",
+    "note": "검사·보류·해제 이력을 제공합니다. 별도 폐기 재고 차감 처리는 미구현입니다.",
+    "key": "plan-28",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "사용자계정등록",
+    "target": "/settings/users",
+    "note": "등록·조회를 동일 화면에서 제공합니다.",
+    "key": "plan-29",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "사용자계정조회",
+    "target": "/settings/users",
+    "note": "등록·조회를 동일 화면에서 제공합니다.",
+    "key": "plan-30",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "권한역할등록",
+    "target": "/settings/permissions",
+    "note": "등록·조회를 동일 화면에서 제공합니다.",
+    "key": "plan-31",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "권한역할조회",
+    "target": "/settings/permissions",
+    "note": "등록·조회를 동일 화면에서 제공합니다.",
+    "key": "plan-32",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "시스템로그조회",
+    "target": "/settings/audit-log",
+    "note": "",
+    "key": "plan-33",
+    "pending": false
+  },
+  {
+    "group": "시스템관리",
+    "title": "데이터백업이력조회",
+    "target": "/settings/instance",
+    "note": "백업 실행 이력 조회는 미구현입니다. 기존 화면은 백업 정책 설정만 제공합니다.",
+    "key": "plan-34",
+    "pending": true
+  },
+  {
+    "group": "KPI모니터링",
+    "title": "생산성KPI조회",
+    "target": "/ai/summary/production",
+    "note": "현재 생산 실적 집계입니다. 계획서 시간당 생산량의 실제 달성률 산출은 미구현입니다.",
+    "key": "plan-35",
+    "pending": false
+  },
+  {
+    "group": "KPI모니터링",
+    "title": "품질KPI조회",
+    "target": "/ai/summary/defect",
+    "note": "현재 검사·품질 집계입니다. 공정 투입량 기준 불량률의 실제 달성률 산출은 미구현입니다.",
+    "key": "plan-36",
+    "pending": false
+  },
+  {
+    "group": "KPI모니터링",
+    "title": "KPI지표관리",
+    "target": "/settings/kpi-target",
+    "note": "목표값 관리 기능을 제공합니다. 사용자 정의 계산식 편집은 미구현입니다.",
+    "key": "plan-37",
+    "pending": false
+  },
+  {
+    "group": "설비관리",
+    "title": "설비가동현황조회",
+    "target": "/c/equipment-monitoring",
+    "note": "실시간·모니터링 통합 화면을 사용합니다.",
+    "key": "plan-38",
+    "pending": false
+  },
+  {
+    "group": "설비관리",
+    "title": "설비점검등록",
+    "target": "/equipment/check",
+    "note": "등록·이력을 동일 화면에서 제공합니다.",
+    "key": "plan-39",
+    "pending": false
+  },
+  {
+    "group": "설비관리",
+    "title": "설비점검이력조회",
+    "target": "/equipment/check",
+    "note": "등록·이력을 동일 화면에서 제공합니다.",
+    "key": "plan-40",
+    "pending": false
+  },
+  {
+    "group": "설비관리",
+    "title": "설비이상등록",
+    "target": "/maintenance",
+    "note": "보전 기록으로 설비 이상·조치를 관리합니다.",
+    "key": "plan-41",
+    "pending": false
+  },
+  {
+    "group": "설비관리",
+    "title": "설비고장이력조회",
+    "target": "/maintenance",
+    "note": "보전 기록으로 설비 이상·조치를 관리합니다.",
+    "key": "plan-42",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "작업지시서목록",
+    "target": "/monitoring/work-orders",
+    "note": "작업 상태와 실적을 확인하고 POP 생산진행관리로 이동합니다.",
+    "key": "plan-43",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "라인선택",
+    "target": "/factory-line",
+    "note": "조회용 라인 선택과 연결된 생산계획·작업지시를 제공합니다. POP 작업 세션 배정은 미구현입니다.",
+    "key": "plan-44",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "생산진행관리",
+    "target": "/production",
+    "note": "자재 투입·생산 완료를 처리합니다. 실장비 가동/정지 제어는 미구현입니다.",
+    "key": "plan-45",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "설비목록",
+    "target": "/c/equipment-monitoring",
+    "note": "장비 목록과 수신 상태를 조회합니다. 실장비 가동/비가동 명령은 미구현입니다.",
+    "key": "plan-46",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "발주목록",
+    "target": "/order",
+    "note": "발주 승인·전량 입고를 처리합니다.",
+    "key": "plan-47",
+    "pending": false
+  },
+  {
+    "group": "POP작업",
+    "title": "출고지시서목록",
+    "target": "/sales-order",
+    "note": "승인 수주에서 전량 출하합니다. 별도 출고 지시서 개체는 미구현입니다.",
+    "key": "plan-48",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "AI질의등록",
+    "target": "/ai/queries",
+    "note": "",
+    "key": "plan-49",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "AI응답조회",
+    "target": "/ai/answers",
+    "note": "",
+    "key": "plan-50",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "생산요약",
+    "target": "/ai/summary/production",
+    "note": "",
+    "key": "plan-51",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "불량요약",
+    "target": "/ai/summary/defect",
+    "note": "",
+    "key": "plan-52",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "비가동요약",
+    "target": "/ai/summary/downtime",
+    "note": "",
+    "key": "plan-53",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "일일리포트생성",
+    "target": "/ai/reports/daily",
+    "note": "현재 일일 집계를 조회합니다. 자동 생성·저장 리포트는 정기 리포트 기능과 구분합니다.",
+    "key": "plan-54",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "주간리포트생성",
+    "target": "/ai/reports/weekly",
+    "note": "현재 주간 집계를 조회합니다. 자동 생성·저장 리포트는 정기 리포트 기능과 구분합니다.",
+    "key": "plan-55",
+    "pending": false
+  },
+  {
+    "group": "Agent",
+    "title": "AI분석이력",
+    "target": "/ai/history",
+    "note": "",
+    "key": "plan-56",
+    "pending": false
+  },
+  {
+    "group": "대시보드",
+    "title": "지표노출",
+    "target": "/dashboard",
+    "note": "",
+    "key": "plan-57",
+    "pending": false
+  }
+]

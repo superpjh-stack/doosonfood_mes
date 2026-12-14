@@ -1,5 +1,6 @@
 import { businessNav } from "./business-navigation";
 export type Nav = {
+  planGroup?: string;
   business?: string;
   view?: string;
   path: string;
@@ -51,14 +52,6 @@ export const nav: Nav[] = [
     group: "제조 운영",
     permission: "shipping.read",
     endpoint: "shipments",
-  },
-  {
-    path: "/",
-    title: "운영 워크스페이스",
-    subtitle: "기준정보를 정비하고 제조 운영의 시작을 준비하세요.",
-    group: "워크스페이스",
-    permission: "master.read",
-    endpoint: "",
   },
   {
     path: "/product",

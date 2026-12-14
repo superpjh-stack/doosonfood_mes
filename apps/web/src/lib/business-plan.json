@@ -1,0 +1,171 @@
+{
+  "source": "2026년 정부일반형 사업계획서 · 착수보완 20261002 수정본",
+  "products": [
+    "마시는죽",
+    "이유식",
+    "전통죽"
+  ],
+  "processes": [
+    {
+      "name": "원료입고·보관",
+      "method": "온도센서·온도조절기 자동 / 입고정보 스마트패드",
+      "data": "원료 LOT, 입고일시, 공급처, 중량, 검수결과, 현재·설정온도, 온도 이탈"
+    },
+    {
+      "name": "배합계량",
+      "method": "스마트패드 반자동 입력",
+      "data": "레시피(BOM), 투입량, 계량 중량, 작업자, 작업시간"
+    },
+    {
+      "name": "가열조리",
+      "method": "PLC·설비센서 자동 수집 계획",
+      "data": "가열 온도, 시간, 교반 상태, 기준 이탈"
+    },
+    {
+      "name": "충진포장",
+      "method": "충진기 PLC",
+      "data": "충진량, 생산수량, 충진 온도, 속도, 설비 가동상태"
+    },
+    {
+      "name": "X-Ray 검출",
+      "method": "X-Ray 인터페이스",
+      "data": "OK/NG, 불량 유형, 빈도, 시간대별 불량수"
+    },
+    {
+      "name": "멸균(레토르트)",
+      "method": "PLC",
+      "data": "온도, 압력, 시간, 멸균 조건 이탈"
+    },
+    {
+      "name": "출하이력",
+      "method": "MES 연계 + 일부 입력",
+      "data": "제품 LOT, 전 공정 생산이력, 출하정보, 거래처"
+    }
+  ],
+  "kpis": [
+    {
+      "metric": "HOURLY_PRODUCTION",
+      "name": "시간당 생산량",
+      "baseline": 4000,
+      "target": 4500,
+      "unit": "개/시간",
+      "improvement": "12.5% 증가",
+      "formula": "월 생산수량 ÷ (월 생산일수 × 일 근무시간)"
+    },
+    {
+      "metric": "PROCESS_DEFECT_RATE",
+      "name": "공정 불량률",
+      "baseline": 5,
+      "target": 3.8,
+      "unit": "%",
+      "improvement": "24% 감소",
+      "formula": "공정 내 불량 수량 ÷ 해당 공정 투입 수량 × 100"
+    }
+  ],
+  "equipment": [
+    {
+      "code": "FILL",
+      "name": "자동충진기",
+      "count": 1,
+      "model": "현장 확인 필요",
+      "scope": "기존 설비 연계",
+      "data": "온도, 생산수량, 속도"
+    },
+    {
+      "code": "RETORT",
+      "name": "멸균기",
+      "count": 2,
+      "model": "현장 확인 필요",
+      "scope": "기존 설비 연계",
+      "data": "온도, 시간, 압력"
+    },
+    {
+      "code": "XRAY",
+      "name": "X-Ray 검출기",
+      "count": 1,
+      "model": "현장 확인 필요",
+      "scope": "기존 설비 연계",
+      "data": "불량 수량, 검사 결과, 불량 유형"
+    },
+    {
+      "code": "COLD",
+      "name": "냉장·냉동고",
+      "count": 2,
+      "model": "현장 확인 필요",
+      "scope": "기존 설비 연계",
+      "data": "보관 온도; 냉장·냉동 구분 및 실물 식별 확인 필요"
+    },
+    {
+      "code": "PLC-M",
+      "name": "PLC Control Panel (Master)",
+      "count": 1,
+      "model": "LS산전 XBC-DN32H",
+      "scope": "신규 도입 계획",
+      "data": "Ethernet 통신; 주소·레지스터맵·주기 확인 필요"
+    },
+    {
+      "code": "PLC-S",
+      "name": "PLC Control Panel (Slave)",
+      "count": 1,
+      "model": "LS산전 XBC-DN32H",
+      "scope": "신규 도입 계획",
+      "data": "Ethernet 통신; 주소·레지스터맵·주기 확인 필요"
+    },
+    {
+      "code": "TEMP",
+      "name": "온도조절기",
+      "count": 2,
+      "model": "FOX-2003CC",
+      "scope": "교체 계획",
+      "data": "RS485; 냉장·냉동고 연결 대상 확인 필요"
+    },
+    {
+      "code": "DISPLAY",
+      "name": "현황 모니터",
+      "count": 2,
+      "model": "삼성 LH65BEFHLGFXKR",
+      "scope": "신규 도입 계획",
+      "data": "벽부형 브라켓 및 설치 포함"
+    },
+    {
+      "code": "POP",
+      "name": "터치 PC",
+      "count": 1,
+      "model": "아임유 S200AL 12세대",
+      "scope": "신규 도입 계획",
+      "data": "i5 산업용 PC"
+    },
+    {
+      "code": "EDGE",
+      "name": "Mini PC",
+      "count": 1,
+      "model": "T1 X300",
+      "scope": "신규 도입 계획",
+      "data": "8GB, 256GB, Windows 11 Home"
+    },
+    {
+      "code": "ADMIN",
+      "name": "관리용 컴퓨터",
+      "count": 1,
+      "model": "LG B90MV-AP47S16",
+      "scope": "신규 도입 계획",
+      "data": "i7-14700, 16GB, 512GB NVMe, Windows 11 Pro"
+    },
+    {
+      "code": "PAD",
+      "name": "스마트패드",
+      "count": 4,
+      "model": "삼성 갤럭시탭 S10 FE",
+      "scope": "신규 도입 계획",
+      "data": "Wi-Fi 전용"
+    },
+    {
+      "code": "AP",
+      "name": "무선 AP",
+      "count": 4,
+      "model": "다보링크 DVW-614i",
+      "scope": "신규 도입 계획",
+      "data": "현장 무선 네트워크"
+    }
+  ]
+}

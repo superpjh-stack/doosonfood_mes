@@ -13,7 +13,7 @@ async function login(page: Page) {
   await page.getByLabel("비밀번호", { exact: true }).fill(creds.password);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "제조 운영의 기준을 한곳에서" }),
+    page.getByRole("heading", { name: "운영 대시보드" }),
   ).toBeVisible();
 }
 test("입고 → 검사 → 투입 → 생산 → 보류 차단·해제 → 출하 → 정역추적", async ({
@@ -110,24 +110,73 @@ test("입고 → 검사 → 투입 → 생산 → 보류 차단·해제 → 출�
   await dialog.getByLabel("수량 (품목 기준 단위)", { exact: true }).fill("5");
   await confirm();
   await page.getByLabel("업무 검색").fill(stamp + "-WO");
-  await page.getByRole("button", { name: "소요량·처리" }).click();
+  await page.getByRole("button", { name: /^자재 투입 대기/ }).click();
+  await page.getByRole("button", { name: "자재 투입", exact: true }).click();
   await expect(dialog).toContainText("10");
   await dialog
     .getByRole("combobox", { name: "투입 LOT 1", exact: true })
     .selectOption(rawLot.id);
+  await dialog.getByLabel("투입 수량 1").fill("9");
+  await expect(dialog).toContainText("1 부족");
+  await expect(
+    dialog.getByRole("button", { name: "자재 투입 확정" }),
+  ).toBeDisabled();
+  await dialog.getByLabel("투입 수량 1").fill("11");
+  await expect(dialog).toContainText("1 초과");
   await dialog.getByLabel("투입 수량 1").fill("10");
+  await expect(dialog).toContainText("소요량 일치");
+  await page.screenshot({
+    path: "../../.local/production-materials.png",
+    animations: "disabled",
+  });
   await dialog.getByRole("button", { name: "자재 투입 확정" }).click();
   await expect(dialog).not.toBeVisible();
+  await page.getByRole("button", { name: /^생산 진행 중/ }).click();
   await expect(
     page.getByRole("cell", { name: "생산중", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "소요량·처리" }).click();
+  await page.getByRole("button", { name: "생산 완료", exact: true }).click();
   await dialog.getByLabel("생산 LOT 번호").fill(stamp + "-FG");
+  await dialog.getByLabel("손실 수량", { exact: true }).fill("1");
+  await expect(
+    dialog.getByRole("button", { name: "생산 완료 확정" }),
+  ).toBeDisabled();
+  await dialog.getByLabel("실제 양품 수량", { exact: true }).fill("4");
+  await expect(dialog).toContainText("손실이 발생한 이유를 입력해 주세요.");
+  await dialog
+    .getByLabel("손실 사유 (손실 발생 시 필수)")
+    .fill("검증용 손실 사유");
+  await expect(
+    dialog.getByRole("button", { name: "생산 완료 확정" }),
+  ).toBeEnabled();
+  await dialog.getByLabel("실제 양품 수량", { exact: true }).fill("5");
+  await dialog.getByLabel("손실 수량", { exact: true }).fill("0");
   await dialog
     .getByRole("combobox", { name: "입고 창고", exact: true })
     .selectOption(wh.id);
   await dialog.getByRole("button", { name: "생산 완료 확정" }).click();
   await expect(dialog).not.toBeVisible();
+  await page.getByRole("button", { name: /^생산 완료.*건/ }).click();
+  await page.getByRole("button", { name: "완료 내역", exact: true }).click();
+  await expect(dialog).toContainText("산출 LOT:");
+  await expect(
+    dialog.getByRole("button", { name: "생산 완료 확정" }),
+  ).toHaveCount(0);
+  await dialog
+    .getByRole("button", { name: "닫기", exact: true })
+    .last()
+    .click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "../../.local/production-status-mobile.png",
+    animations: "disabled",
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.setViewportSize({ width: 1440, height: 1000 });
   lots = await get("/operations/lots?q=" + stamp);
   const fgLot = lots.items.find(
     (r: { code: string }) => r.code === stamp + "-FG",

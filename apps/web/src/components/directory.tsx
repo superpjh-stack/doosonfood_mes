@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { SystemOverview } from "./system-overview";
+import { MasterOverview, masterGuides } from "./master-overview";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
@@ -79,6 +81,7 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
     isSites = endpoint === "/sites",
     isAudit = endpoint === "/audit-events",
     isEffective = pathname === "/settings/user-permissions";
+  const salesAudit = isAudit && search.get("menu") === "plan-10";
   const writePermission =
     isProduct || isBom
       ? "product.write"
@@ -86,6 +89,9 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
         ? "access.write"
         : "master.write";
   const writable = ctx.can(writePermission) && !isAudit && !isEffective;
+  const masterKind = isProduct ? "products" : isBom ? "boms" : kind || "";
+  const hasOverview = !!masterGuides[masterKind];
+  const [overview, setOverview] = useState<Row[] | null>(null);
   const paginated = !!kind || isProduct || isAudit;
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,6 +102,7 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
         page: String(page),
         page_size: "20",
       });
+      if (salesAudit) params.set("scope", "sales");
       if (active) params.set("active", active);
       if (result) params.set("result", result);
       if (since) params.set("since", since);
@@ -104,12 +111,25 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
         endpoint + (paginated ? "?" + params : ""),
       );
       setData(response);
+      if (hasOverview) setOverview(await allRows(ctx, endpoint!));
     } catch (e) {
       setError(e as Error);
     } finally {
       setLoading(false);
     }
-  }, [ctx, query, page, active, endpoint, paginated, result, since, until]);
+  }, [
+    ctx,
+    query,
+    page,
+    active,
+    endpoint,
+    paginated,
+    result,
+    since,
+    until,
+    hasOverview,
+    salesAudit,
+  ]);
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
@@ -134,7 +154,11 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
     try {
       let fields: Field[] = [
         { key: "code", label: "코드", required: true, readOnly: !!row },
-        { key: "name", label: "이름", required: true },
+        {
+          key: "name",
+          label: hasOverview ? `${masterGuides[masterKind].name}명` : "이름",
+          required: true,
+        },
       ];
       let initial: Record<string, unknown> = row
         ? { ...row }
@@ -362,14 +386,26 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
       { key: "created_at", title: "발생 시각 (KST)" },
       { key: "actor_name", title: "행위자" },
       { key: "action", title: "동작" },
-      { key: "target", title: "대상" },
+      {
+        key: salesAudit ? "target_label" : "target",
+        title: salesAudit ? "수주번호·제목" : "대상",
+      },
       { key: "result", title: "결과" },
     ];
   let items = data?.items || [];
   if (!paginated && query)
     items = items.filter((r) =>
-      Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()),
+      `${Object.values(r).join(" ")} ${Array.isArray(r.permissions) ? r.permissions.map((p) => permissionLabels[String(p)] || p).join(" ") : ""}`
+        .toLowerCase()
+        .includes(query.toLowerCase()),
     );
+  if (isUsers && active)
+    items = items.filter((r) => r.active === (active === "true"));
+  if (isRoles && active)
+    items = items.filter((r) =>
+      active === "protected" ? !!r.protected : !r.protected,
+    );
+  if (isBom && active) items = items.filter((r) => r.status === active);
   const total = paginated ? data?.total || 0 : items.length;
   return (
     <>
@@ -394,13 +430,87 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
                       ? "권한그룹 등록"
                       : isSites
                         ? "사업장 등록"
-                        : "새로 등록"}
+                        : masterGuides[masterKind]
+                          ? `${masterGuides[masterKind].name} 등록`
+                          : "새로 등록"}
             </button>
           ) : (
             <span className="read-only">조회 전용</span>
           )
         }
       />
+      <MasterOverview
+        kind={masterKind}
+        rows={overview}
+        loading={loading || !!error}
+        selected={active}
+        onSelect={(value) => change({ active: value, page: "" })}
+      />
+      {(isUsers || isRoles) && (
+        <SystemOverview
+          users={isUsers}
+          rows={data?.items || []}
+          loading={loading || !!error}
+          selected={active}
+          onSelect={(value) => change({ active: value, page: "" })}
+          register={["plan-29", "plan-31"].includes(search.get("menu") || "")}
+        />
+      )}
+      {isAudit && !salesAudit && (
+        <section className="quality-guide" aria-label="시스템 로그 안내">
+          <h2>언제 · 누가 · 어떤 작업을 처리했는지 확인하세요</h2>
+          <p>
+            선택 사업장의 업무 변경과 접근 거부 기록입니다. 기간·결과를 선택하고
+            처리자·동작·대상으로 검색하세요. 변경 전후 값이나 모든 시스템 장애를
+            기록하는 서버 로그는 아닙니다.
+          </p>
+          <strong>
+            조회 조건에 맞는 로그{" "}
+            {loading || error ? "—" : total.toLocaleString()}건
+          </strong>
+          <div className="order-flow">
+            <button
+              className="secondary"
+              onClick={() => {
+                const day = new Date().toLocaleDateString("en-CA", {
+                  timeZone: "Asia/Seoul",
+                });
+                change({
+                  since: day + "T00:00:00+09:00",
+                  until: day + "T23:59:59.999999+09:00",
+                  page: "",
+                });
+              }}
+            >
+              오늘 로그
+            </button>
+            <button
+              className="secondary"
+              onClick={() => change({ result: "FAILURE", page: "" })}
+            >
+              실패 기록 보기
+            </button>
+          </div>
+        </section>
+      )}
+      {salesAudit && (
+        <section className="master-guide" aria-label="수주 이력 안내">
+          <div>
+            <h2>누가 · 언제 · 어떤 처리를 했는지 확인하세요</h2>
+            <p>
+              선택 사업장의 수주 등록·수정·승인·취소·출하 처리 이력입니다.
+              수주번호·제목 또는 처리자로 검색할 수 있습니다. 변경 전후 값은
+              저장된 이력에 포함되지 않습니다.
+            </p>
+            <strong>
+              조회 조건에 맞는 이력 {loading ? "—" : total.toLocaleString()}건
+            </strong>
+          </div>
+          <Link className="text-button" href="/sales-order?menu=plan-09">
+            수주 목록으로 →
+          </Link>
+        </section>
+      )}
       {notice && <Notice>{notice}</Notice>}
       <ErrorBox error={error} retry={load} />
       {isUnits && (
@@ -420,26 +530,47 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
         </div>
       )}
       <section className="panel directory">
+        <div className="table-heading">
+          <div>
+            검색결과 <strong>{total.toLocaleString()}</strong>건
+          </div>
+          <span>
+            {ctx.site.code} · {isAudit ? "변경 이력" : "선택 사업장 기준"}
+          </span>
+        </div>
         <form
-          className="filter-bar"
+          className={
+            hasOverview || isUsers || isRoles || isAudit
+              ? "filter-bar master-filter"
+              : "filter-bar"
+          }
           onSubmit={(e) => {
             e.preventDefault();
             change({ q: input, page: "" });
           }}
         >
-          <div className="search-box">
-            <Search size={17} />
-            <input
-              aria-label="검색어"
-              placeholder={
-                isAudit
-                  ? "행위자, 동작 또는 대상 검색"
-                  : "코드 또는 이름으로 검색"
-              }
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-            />
-          </div>
+          {isUsers && (
+            <select
+              aria-label="계정 상태 필터"
+              value={active}
+              onChange={(e) => change({ active: e.target.value, page: "" })}
+            >
+              <option value="">전체 계정</option>
+              <option value="true">사용 중</option>
+              <option value="false">사용 중지</option>
+            </select>
+          )}
+          {isRoles && (
+            <select
+              aria-label="역할 유형 필터"
+              value={active}
+              onChange={(e) => change({ active: e.target.value, page: "" })}
+            >
+              <option value="">전체 역할</option>
+              <option value="protected">기본 역할</option>
+              <option value="custom">사용자 정의</option>
+            </select>
+          )}
           {(kind || isProduct) && (
             <select
               aria-label="사용 상태 필터"
@@ -490,11 +621,30 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
               />
             </>
           )}
+          <div className="search-box">
+            <Search size={17} />
+            <input
+              aria-label="검색어"
+              placeholder={
+                isAudit
+                  ? salesAudit
+                    ? "수주번호·제목·처리자 검색"
+                    : "행위자, 동작 또는 대상 검색"
+                  : isUsers
+                    ? "아이디·이름·역할 검색"
+                    : isRoles
+                      ? "역할 이름·권한 검색"
+                      : "코드 또는 이름으로 검색"
+              }
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+          </div>
           <button className="secondary" type="submit">
             검색
           </button>
           <button
-            className="icon-button"
+            className="secondary"
             type="button"
             aria-label="검색 초기화"
             onClick={() => {
@@ -509,21 +659,26 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
               });
             }}
           >
-            <RotateCcw size={17} />
+            <RotateCcw size={17} /> 초기화
           </button>
         </form>
-        <div className="table-heading">
-          <div>
-            검색결과 <strong>{total.toLocaleString()}</strong>건
-          </div>
-          <span>
-            {ctx.site.code} · {isAudit ? "변경 이력" : "선택 사업장 기준"}
-          </span>
-        </div>
         {loading ? (
           <Loading />
         ) : !items.length ? (
-          <Empty />
+          <Empty
+            message={
+              query || active || result || since || until
+                ? "검색 조건에 맞는 결과가 없습니다."
+                : `${config.title}에 등록된 데이터가 없습니다.`
+            }
+            hint={
+              query || active || result || since || until
+                ? "검색어·상태·기간을 초기화하면 전체 목록을 다시 볼 수 있습니다."
+                : isAudit
+                  ? "업무를 처리하면 감사 이력이 이곳에 표시됩니다."
+                  : "화면 상단에서 새 항목을 등록하세요. 등록 권한이 없다면 사업장 관리자에게 요청하세요."
+            }
+          />
         ) : (
           <div className="table-scroll">
             <table>
@@ -546,6 +701,16 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
                       <td key={col.key} className={i === 0 ? "code-cell" : ""}>
                         {["active", "status", "result"].includes(col.key) ? (
                           <Badge value={row[col.key]} />
+                        ) : salesAudit && col.key === "action" ? (
+                          (
+                            {
+                              BUSINESS_CREATE: "수주 등록",
+                              BUSINESS_UPDATE: "수주 수정",
+                              BUSINESS_APPROVE: "수주 승인",
+                              BUSINESS_CANCEL: "수주 취소",
+                              BUSINESS_SHIP: "출하 처리",
+                            } as Record<string, string>
+                          )[text(row.action)] || label(row.action)
                         ) : col.key === "protected" ? (
                           row.protected ? (
                             "기본 관리자"
@@ -554,6 +719,19 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
                           )
                         ) : col.key === "created_at" ? (
                           date(row[col.key])
+                        ) : col.key === "permissions" &&
+                          Array.isArray(row[col.key]) ? (
+                          <details className="system-permissions">
+                            <summary>
+                              허용 권한 {(row[col.key] as string[]).length}개
+                              보기
+                            </summary>
+                            <div className="tags">
+                              {(row[col.key] as string[]).map((v) => (
+                                <span key={v}>{permissionLabels[v] || v}</span>
+                              ))}
+                            </div>
+                          </details>
                         ) : Array.isArray(row[col.key]) ? (
                           <div className="tags">
                             {(row[col.key] as string[]).map((v) => (
@@ -587,11 +765,16 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
                           !row.protected &&
                           (!isSites || row.id === ctx.site.id) && (
                             <button
-                              className="icon-button"
+                              className={
+                                hasOverview || isUsers || isRoles
+                                  ? "secondary"
+                                  : "icon-button"
+                              }
                               aria-label={`${text(row.name)} 수정`}
                               onClick={() => openEditor(row)}
                             >
                               <Pencil size={16} />
+                              {(hasOverview || isUsers || isRoles) && "수정"}
                             </button>
                           )
                         )}
@@ -644,10 +827,28 @@ export function Directory({ ctx, config }: { ctx: Context; config: Nav }) {
         <Modal
           returnFocus={editor.opener}
           title={
-            editor.row ? "정보 수정" : isBom ? "BOM 초안 작성" : "새 정보 등록"
+            isUsers
+              ? `사용자 계정 ${editor.row ? "수정" : "등록"}`
+              : isRoles
+                ? `권한 역할 ${editor.row ? "수정" : "등록"}`
+                : hasOverview
+                  ? `${masterGuides[masterKind].name} ${editor.row ? "수정" : isBom ? "초안 작성" : "등록"}`
+                  : editor.row
+                    ? "정보 수정"
+                    : "새 정보 등록"
           }
           onClose={() => setEditor(null)}
         >
+          {(isUsers || isRoles) && (
+            <div className="notice">
+              {isUsers
+                ? "아이디와 초기 비밀번호를 확인하고 현재 사업장에서 사용할 역할을 선택하세요. 이름·계정 상태 변경은 다른 소속 사업장에도 영향을 줄 수 있습니다."
+                : "조회와 관리 권한을 구분해 필요한 항목만 선택하세요. 변경 내용은 이 역할을 사용하는 계정에 적용됩니다."}
+            </div>
+          )}
+          {hasOverview && (
+            <div className="notice">{masterGuides[masterKind].hint}</div>
+          )}
           <Editor
             fields={editor.fields}
             initial={editor.initial}
@@ -707,6 +908,7 @@ export function Editor({
   save: (values: Record<string, unknown>) => Promise<void>;
   cancel: () => void;
 }) {
+  const [permissionQuery, setPermissionQuery] = useState("");
   const [values, setValues] = useState(initial),
     [error, setError] = useState<Error | null>(null),
     [busy, setBusy] = useState(false);
@@ -736,27 +938,56 @@ export function Editor({
               {f.type === "checks" ? (
                 <fieldset>
                   <legend>{f.label}</legend>
+                  <div className="system-check-filter">
+                    <span>
+                      선택 {((values[f.key] as string[]) || []).length}개 / 전체{" "}
+                      {f.options?.length || 0}개
+                    </span>
+                    <label>
+                      {f.label} 검색
+                      <input
+                        value={permissionQuery}
+                        onChange={(e) => setPermissionQuery(e.target.value)}
+                        placeholder="권한·역할 이름 검색"
+                      />
+                    </label>
+                    {permissionQuery && (
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={() => setPermissionQuery("")}
+                      >
+                        목록 전체 보기
+                      </button>
+                    )}
+                  </div>
                   <div className="checkbox-grid">
-                    {f.options?.map((o) => (
-                      <label className="check-label" key={o.value}>
-                        <input
-                          type="checkbox"
-                          checked={((values[f.key] as string[]) || []).includes(
-                            o.value,
-                          )}
-                          onChange={(e) => {
-                            const old = (values[f.key] as string[]) || [];
-                            setValues({
-                              ...values,
-                              [f.key]: e.target.checked
-                                ? [...old, o.value]
-                                : old.filter((x) => x !== o.value),
-                            });
-                          }}
-                        />
-                        {o.label}
-                      </label>
-                    ))}
+                    {f.options
+                      ?.filter((o) =>
+                        `${o.label} ${o.value}`
+                          .toLowerCase()
+                          .includes(permissionQuery.trim().toLowerCase()),
+                      )
+                      .map((o) => (
+                        <label className="check-label" key={o.value}>
+                          <input
+                            type="checkbox"
+                            checked={(
+                              (values[f.key] as string[]) || []
+                            ).includes(o.value)}
+                            onChange={(e) => {
+                              const old = (values[f.key] as string[]) || [];
+                              setValues({
+                                ...values,
+                                [f.key]: e.target.checked
+                                  ? [...old, o.value]
+                                  : old.filter((x) => x !== o.value),
+                              });
+                            }}
+                          />
+                          {o.label}
+                        </label>
+                      ))}
                   </div>
                 </fieldset>
               ) : f.type === "checkbox" ? (

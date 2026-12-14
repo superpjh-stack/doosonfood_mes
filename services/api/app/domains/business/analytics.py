@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.domains.business.equipment import plan_info
 from app.domains.business.models import Record, Telemetry
 from app.domains.business.service import free_quantity
 from app.domains.master.models import Master
@@ -97,7 +98,14 @@ async def dataset(db, site, start, end):
     for r in records:
         if r.status == "ACTIVE" and r.data.get("result") == "FAIL":
             alarms.append(
-                {"id": r.id, "유형": "점검 부적합", "대상": r.code, "내용": r.title, "상태": "조치 필요"}
+                {
+                    "id": r.id,
+                    "유형": "점검 부적합",
+                    "대상": r.code,
+                    "내용": r.title,
+                    "상태": "조치 필요",
+                    "source_kind": r.kind,
+                }
             )
         if r.status == "ACTIVE" and (r.data.get("due_date") or r.data.get("calibration_due")):
             date = r.data.get("due_date") or r.data.get("calibration_due")
@@ -109,6 +117,7 @@ async def dataset(db, site, start, end):
                     {
                         "id": r.id,
                         "유형": "기한 초과",
+                        "source_kind": r.kind,
                         "대상": r.code,
                         "내용": r.title + " / " + date,
                         "상태": "미처리",
@@ -116,7 +125,8 @@ async def dataset(db, site, start, end):
                 )
     devices = []
     for r in records:
-        if r.kind != "equipment" or r.status != "ACTIVE":
+        info = plan_info(r.code)
+        if r.kind != "equipment" or (r.status != "ACTIVE" and not (info and r.status == "DRAFT")):
             continue
         events = sorted(
             [e for e in telemetry if e.equipment_id == r.id and e.disposition == "ACCEPTED"],
@@ -125,18 +135,43 @@ async def dataset(db, site, start, end):
         )
         latest = events[0] if events else None
         stale = not latest or now() - latest.received_at > timedelta(minutes=5)
+        infrastructure = bool(info and info[0] == "운영·네트워크")
+        connection = (
+            "정상 수신"
+            if latest and not stale
+            else "수집 지연"
+            if latest
+            else "운영 장비"
+            if infrastructure
+            else "연결 준비"
+            if r.status == "DRAFT"
+            else "미연결"
+        )
         devices.append(
             {
                 "id": r.id,
+                "라인 ID": r.data.get("line_id") if r.data.get("line_id") in masters else "",
+                "생산 라인": masters[r.data["line_id"]].name
+                if r.data.get("line_id") in masters
+                else "라인 미지정",
                 "설비": r.code,
                 "이름": r.title,
-                "상태": "미연결" if not latest else "수집 지연" if stale else latest.status,
+                "상태": connection if not latest or stale else latest.status,
+                "장비 분류": info[0] if info else "기타 설비",
+                "공정·용도": info[1] if info else "미지정",
+                "관리 항목": info[2] if info else "상태 · 카운터",
+                "모델": r.data.get("model", "미지정"),
+                "등록 상태": "계획 초안" if r.status == "DRAFT" else "확정",
+                "출처": "사업계획서" if info else "설비 마스터",
+                "수집 상태": connection,
+                "가동 상태": latest.status if latest else "—",
+                "마지막 수신": latest.received_at.isoformat() if latest else "—",
                 "카운터": str(latest.counter) if latest else "—",
                 "마지막 관측": latest.observed_at.isoformat() if latest else "—",
                 "수집 건수": str(len(events)),
             }
         )
-        if stale:
+        if stale and r.status == "ACTIVE" and not infrastructure:
             alarms.append(
                 {
                     "id": r.id,
@@ -166,6 +201,7 @@ async def dataset(db, site, start, end):
         totals=totals,
         evidence=evidence,
         products=products,
+        masters=masters,
         lots=lots,
         unit=unit,
     )
@@ -214,6 +250,10 @@ async def report(db, site, view, start, end):
             {
                 "id": o.id,
                 "지시": o.code,
+                "품목코드": d["products"][o.product_id].code,
+                "양품": str(o.actual_quantity) if o.actual_quantity is not None else "",
+                "손실": str(o.scrap_quantity) if o.scrap_quantity is not None else "",
+                "산출 LOT": next((lot.code for lot in d["lots"] if lot.id == o.output_lot_id), ""),
                 "품목": d["products"][o.product_id].name,
                 "수량": str(o.quantity),
                 "단위": d["unit"](o.product_id),
@@ -222,16 +262,24 @@ async def report(db, site, view, start, end):
             for o in d["orders"]
         ]
     elif view == "shipments":
-        rows = [
-            {
-                "id": s.id,
-                "출하": s.code,
-                "시각": s.created_at.isoformat(),
-                "LOT": next(lot_row.code for lot_row in d["lots"] if lot_row.id == s.lot_id),
-                "수량": str(s.quantity),
-            }
-            for s in d["shipments"]
-        ]
+        lots_by_id = {lot.id: lot for lot in d["lots"]}
+        for shipment in d["shipments"]:
+            lot = lots_by_id[shipment.lot_id]
+            product = d["products"][lot.product_id]
+            customer = d["masters"].get(shipment.customer_id)
+            rows.append(
+                {
+                    "id": shipment.id,
+                    "출하": shipment.code,
+                    "시각": shipment.created_at.isoformat(),
+                    "LOT": lot.code,
+                    "품목코드": product.code,
+                    "품목": product.name,
+                    "단위": d["unit"](lot.product_id),
+                    "거래처": customer.name if customer else "거래처 정보 없음",
+                    "수량": str(shipment.quantity),
+                }
+            )
         notice = "확정 출하 수량 기준 실적입니다. 금액·매출 인식 기준은 제공하지 않습니다."
     elif view in {"answers", "daily", "weekly"}:
         rows = [
@@ -273,6 +321,12 @@ async def report(db, site, view, start, end):
                 {
                     "id": o.id,
                     "지시": o.code,
+                    "품목코드": d["products"][o.product_id].code,
+                    "품목": d["products"][o.product_id].name,
+                    "실적구분": "입력 실적" if o.actual_quantity is not None else "이전 전량 완료 기록",
+                    "지시 대비 손실률 (%)": str(round(100 * o.scrap_quantity / o.quantity, 2))
+                    if o.scrap_quantity is not None
+                    else "미등록",
                     "계획량": str(o.quantity),
                     "산출량": str(o.actual_quantity if o.actual_quantity is not None else o.quantity),
                     "단위": d["unit"](o.product_id),
@@ -301,8 +355,11 @@ async def report(db, site, view, start, end):
         ),
         key=lambda r: r.updated_at,
     ):
-        index = {"WORK_ORDER_COMPLETION": 0, "INSPECTION_PASS": 1, "SHIPMENT_COUNT": 2}[target.data["metric"]]
-        d["summary"][index]["target"] = target.data["target"]
+        index = {"WORK_ORDER_COMPLETION": 0, "INSPECTION_PASS": 1, "SHIPMENT_COUNT": 2}.get(
+            target.data["metric"]
+        )
+        if index is not None:
+            d["summary"][index]["target"] = target.data["target"]
     return {
         "view": view,
         "start_date": str(start),

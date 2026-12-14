@@ -94,7 +94,7 @@ async def validated(db, site, kind, data):
         fail("박스 수는 1 이상이어야 합니다.")
     if kind == "kpi" and (
         Decimal(clean["target"]) < 0
-        or (clean["metric"] != "SHIPMENT_COUNT" and Decimal(clean["target"]) > 100)
+        or (clean["metric"] not in {"SHIPMENT_COUNT", "HOURLY_PRODUCTION"} and Decimal(clean["target"]) > 100)
     ):
         fail("KPI 목표 범위를 확인하세요.")
     if kind in {"incoming", "process_log", "coa"}:

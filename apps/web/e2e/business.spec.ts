@@ -14,7 +14,7 @@ async function login(page: Page) {
   await page.getByLabel("비밀번호", { exact: true }).fill(creds.password);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "제조 운영의 기준을 한곳에서" }),
+    page.getByRole("heading", { name: "운영 대시보드" }),
   ).toBeVisible();
 }
 test("잔여 56개 화면의 API·목록·권한 로딩", async ({ page }) => {
@@ -33,7 +33,10 @@ test("잔여 56개 화면의 API·목록·권한 로딩", async ({ page }) => {
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
     if (screen.business)
       await expect(
-        page.getByRole("button", { name: "등록", exact: true }),
+        page.getByRole("button", {
+          name: screen.business === "report" ? "새 리포트 작성" : "등록",
+          exact: true,
+        }),
       ).toBeVisible();
   }
   expect(failures).toEqual([]);
@@ -240,7 +243,7 @@ test("설비 수집 입력과 이상 카운터 보류", async ({ page }) => {
   await expect(dialog).not.toBeVisible();
   await page.getByLabel("결과 검색").fill("EQ-" + stamp);
   await expect(
-    page.getByRole("cell", { name: "가동", exact: true }),
+    page.getByRole("cell", { name: "가동", exact: true }).first(),
   ).toBeVisible();
   await post("/equipment-events", {
     equipment_id: device.id,

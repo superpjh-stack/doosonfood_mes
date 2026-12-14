@@ -1,13 +1,11 @@
 "use client";
+import { BusinessPlan } from "./business-plan";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Boxes,
-  LayoutDashboard,
   Package,
   Layers,
-  Settings,
   Factory,
   Menu,
   LogOut,
@@ -21,12 +19,30 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api, ApiError, Me, Site, PageData } from "@/lib/api";
+import { ScreenSearch, WorkspaceTabs } from "./workspace-navigation";
+import { menuGroup } from "@/lib/menu-groups";
+import { MenuNavigation, MenuGuide } from "./menu-navigation";
 import { nav } from "@/lib/navigation";
+import { planNav } from "@/lib/plan-navigation";
 import { ErrorBox, Loading, Heading } from "./ui";
 import { BusinessPage, ReportPage, SiteNotice } from "./business";
+import { AlarmsPage } from "./alarms";
+import { PurchaseStatusPage } from "./purchase-status";
+import { HeatingStatusPage } from "./heating-status";
+import { DeliveryCalendar } from "./delivery-calendar";
+import { SalesStatusPage } from "./sales-status";
+import { SalesPerformancePage } from "./sales-performance";
+import { WorkOrderStatusPage } from "./work-order-status";
+import { YieldLossPage } from "./yield-loss";
+import { EquipmentLivePage } from "./equipment-live";
 import { Operations } from "./operations";
 import { Directory } from "./directory";
 import { ProductDetail, BomDetail } from "./product-detail";
+import { PopWorkspace } from "./pop-workspace";
+import { PopLines } from "./pop-lines";
+import { KpiReport } from "./kpi-report";
+import { BackupHistory } from "./backup-history";
+import { AgentWorkspace } from "./agent-workspace";
 import { Profile } from "./profile";
 export type Context = {
   me: Me;
@@ -49,7 +65,9 @@ export function MesApp() {
     [siteId, setSiteId] = useState(""),
     [loading, setLoading] = useState(true),
     [error, setError] = useState<Error | null>(null),
-    [menu, setMenu] = useState(false);
+    [menu, setMenu] = useState(false),
+    [compact, setCompact] = useState(false),
+    [menuQuery, setMenuQuery] = useState("");
   const refreshMe = useCallback(async () => {
     try {
       const m = await api<Me>("/auth/me");
@@ -131,7 +149,7 @@ export function MesApp() {
       <Login
         onLogin={async () => {
           await refreshMe();
-          router.replace("/");
+          router.replace("/dashboard");
         }}
         error={error}
       />
@@ -161,13 +179,19 @@ export function MesApp() {
     "/inventory/movements": "/inventory",
     "/inventory/receipts": "/inventory",
   };
-  const active =
-    nav.find((n) => n.path === (aliases[pathname] || pathname)) ||
-    (pathname.startsWith("/product/")
-      ? nav.find((n) => n.path === "/product")
-      : pathname.startsWith("/bom/")
-        ? nav.find((n) => n.path === "/bom")
-        : undefined);
+  const selectedPlan = planNav.find(
+    (n) => n.planKey === routeSearch.get("menu") && n.screen === pathname,
+  );
+  const active = selectedPlan
+    ? { ...selectedPlan, path: selectedPlan.screen }
+    : nav.find((n) => n.path === (aliases[pathname] || pathname)) ||
+      (pathname.startsWith("/product/")
+        ? nav.find((n) => n.path === "/product")
+        : pathname.startsWith("/bom/")
+          ? nav.find((n) => n.path === "/bom")
+          : undefined);
+  const navigationActive =
+    selectedPlan || planNav.find((n) => n.screen === pathname) || active;
   const logout = async () => {
     try {
       await request("/auth/logout", "POST");
@@ -178,7 +202,9 @@ export function MesApp() {
     }
   };
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell reference-shell ${compact ? "menu-compact" : ""}`}
+    >
       <a href="#main" className="skip-link">
         본문 바로가기
       </a>
@@ -190,7 +216,7 @@ export function MesApp() {
         />
       )}
       <aside className={`sidebar ${menu ? "open" : ""}`}>
-        <Link href="/" className="brand">
+        <Link href="/dashboard" className="brand">
           <span className="brand-mark">
             <Leaf size={23} />
           </span>
@@ -208,74 +234,63 @@ export function MesApp() {
         <div className="workspace-tag">
           <span className="status-dot" /> NEW MES <span>제조 운영</span>
         </div>
-        <nav aria-label="주 메뉴">
-          {[
-            "워크스페이스",
-            "제조 운영",
-            "모니터링",
-            "자재·재고",
-            "영업·물류",
-            "생산",
-            "품질·문서",
-            "기준정보",
-            "설비·보전",
-            "AI 분석",
-            "설정",
-          ].map((group) => (
-            <div className="nav-group" key={group}>
-              <div className="nav-label">{group}</div>
-              {nav
-                .filter((n) => n.group === group && ctx.can(n.permission))
-                .map((n) => {
-                  const Icon =
-                    n.path === "/"
-                      ? LayoutDashboard
-                      : n.path === "/product"
-                        ? Package
-                        : n.path === "/bom"
-                          ? Layers
-                          : n.group === "설비·보전"
-                            ? Factory
-                            : n.group === "설정"
-                              ? Settings
-                              : Boxes;
-                  return (
-                    <Link
-                      key={n.path}
-                      href={n.path}
-                      onClick={() => setMenu(false)}
-                      className={`nav-link ${active?.path === n.path ? "selected" : ""}`}
-                    >
-                      <Icon size={17} strokeWidth={1.8} />
-                      {n.title}
-                      {active?.path === n.path && <ChevronRight size={14} />}
-                    </Link>
-                  );
-                })}
-            </div>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <ShieldCheck size={17} />
-          <div>
-            사업장 권한 적용<span>데이터는 선택한 사업장 기준입니다.</span>
-          </div>
-        </div>
+        <MenuNavigation
+          ctx={ctx}
+          active={navigationActive}
+          close={() => {
+            setMenu(false);
+            setMenuQuery("");
+          }}
+          query={menuQuery}
+          compact={compact}
+          expand={() => setCompact(false)}
+        />
+        <button
+          className="sidebar-mode"
+          onClick={() => setCompact(!compact)}
+          aria-label={compact ? "메뉴 펼치기" : "아이콘만 보기"}
+        >
+          <PanelLeftClose size={18} />
+          <span>{compact ? "메뉴 펼치기" : "아이콘만 보기"}</span>
+        </button>
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumb">
+          <div className="global-heading">
+            <button
+              className="desktop-menu icon-button"
+              onClick={() => setCompact(!compact)}
+              aria-label={compact ? "메뉴 펼치기" : "메뉴 접기"}
+            >
+              <Menu size={20} />
+            </button>
             <button
               className="mobile-menu icon-button"
-              onClick={() => setMenu(true)}
+              onClick={() => {
+                setMenu(!menu);
+                setCompact(false);
+              }}
               aria-label="메뉴 열기"
             >
               <Menu size={20} />
             </button>
-            <span>두손푸드 MES</span>
-            <ChevronRight size={14} />
-            <strong>{active?.group || "워크스페이스"}</strong>
+            <Link href="/dashboard" className="global-brand">
+              <span className="brand-mark">
+                <Leaf size={22} />
+              </span>
+              <strong>
+                두손푸드 <span>New MES 시스템</span>
+              </strong>
+            </Link>
           </div>
+          <ScreenSearch
+            ctx={ctx}
+            query={menuQuery}
+            setQuery={(value) => {
+              setMenuQuery(value);
+              if (value) setCompact(false);
+            }}
+          />
           <div className="top-actions">
             {ctx.me.environment !== "production" && (
               <span className="demo-pill">
@@ -315,19 +330,133 @@ export function MesApp() {
             </button>
           </div>
         </header>
-        <main id="main" key={siteId}>
+        <WorkspaceTabs
+          key={ctx.me.id + siteId}
+          active={navigationActive}
+          ctx={ctx}
+        />
+        <main
+          id="main"
+          key={siteId}
+          className={selectedPlan?.planGroup === "POP작업" ? "pop-mode" : ""}
+        >
+          <div className="page-location" aria-label="현재 화면 위치">
+            <span>
+              {selectedPlan
+                ? selectedPlan.planGroup
+                : active
+                  ? menuGroup(navigationActive || active)
+                  : "워크스페이스"}
+            </span>
+            <ChevronRight size={14} />
+            <strong>{active?.title || "워크스페이스"}</strong>
+          </div>
           <SiteNotice ctx={ctx} />
+          {active && ctx.can(active.permission) && (
+            <BusinessPlan path={active.path} />
+          )}
           <ErrorBox error={error} />
+          {selectedPlan &&
+            selectedPlan.planGroup !== "Agent" &&
+            ctx.can(selectedPlan.permission) && (
+              <div className="notice plan-menu-context">
+                <strong>
+                  사업계획서 · {selectedPlan.planGroup} / {selectedPlan.title}
+                </strong>
+                <p>
+                  {selectedPlan.planNote ||
+                    "현재 구현된 업무 화면과 연결했습니다."}
+                </p>
+                <small>
+                  24쪽 메뉴 구성도 기준 · 세부 기능은 25~27쪽과 비교
+                </small>
+              </div>
+            )}
+          {active &&
+            active.path !== "/" &&
+            (selectedPlan
+              ? selectedPlan.planGroup !== "Agent"
+              : !active.path.startsWith("/ai/") ||
+                active.path === "/ai/settings") &&
+            ctx.can(active.permission) && (
+              <MenuGuide config={active} ctx={ctx} />
+            )}
+          {selectedPlan?.planGroup === "POP작업" &&
+            active &&
+            ctx.can(active.permission) && (
+              <PopWorkspace ctx={ctx} menu={selectedPlan.planKey} />
+            )}
           {active && !ctx.can(active.permission) ? (
             <div className="empty">
               <ShieldCheck />
               <h1>접근 권한이 없습니다.</h1>
             </div>
+          ) : selectedPlan?.pending ? (
+            <BackupHistory ctx={ctx} />
+          ) : selectedPlan?.planKey === "plan-44" ? (
+            <PopLines ctx={ctx} />
+          ) : active?.path.startsWith("/ai/") &&
+            active.path !== "/ai/settings" &&
+            (!selectedPlan || selectedPlan.planGroup === "Agent") ? (
+            <AgentWorkspace
+              key={pathname + ctx.site.id}
+              ctx={ctx}
+              config={active}
+            />
           ) : active?.business ? (
             <BusinessPage
               key={pathname + routeSearch.toString()}
               ctx={ctx}
               config={active}
+            />
+          ) : active?.path === "/c/equipment-monitoring" &&
+            routeSearch.get("menu") === "plan-22" ? (
+            <HeatingStatusPage key={pathname + "heating"} ctx={ctx} />
+          ) : active?.path === "/c/equipment-monitoring" ? (
+            <EquipmentLivePage
+              key={pathname + (routeSearch.get("menu") || "")}
+              ctx={ctx}
+              lineView={routeSearch.get("menu") === "plan-21"}
+              equipmentView={routeSearch.get("menu") === "plan-38"}
+              pop={routeSearch.get("menu") === "plan-46"}
+            />
+          ) : active?.path === "/monitoring/yield" ? (
+            <YieldLossPage ctx={ctx} />
+          ) : active?.path === "/monitoring/work-orders" ? (
+            <WorkOrderStatusPage
+              ctx={ctx}
+              pop={routeSearch.get("menu") === "plan-43"}
+            />
+          ) : active?.path === "/monitoring/sales" ? (
+            <SalesPerformancePage ctx={ctx} />
+          ) : active?.path === "/monitoring/sales-order" ? (
+            <SalesStatusPage ctx={ctx} />
+          ) : active?.path === "/monitoring/order" ? (
+            <PurchaseStatusPage ctx={ctx} />
+          ) : active?.path === "/sales-order/calendar" ? (
+            <DeliveryCalendar ctx={ctx} />
+          ) : active?.view === "alarms" ? (
+            <AlarmsPage ctx={ctx} />
+          ) : active?.view === "raw" || active?.view === "finished" ? (
+            <Operations
+              key={pathname}
+              ctx={ctx}
+              config={{
+                ...active,
+                endpoint: "lots",
+                kind: active.view,
+                subtitle:
+                  active.view === "raw"
+                    ? "원재료·포장재의 현재고와 사용 가능한 수량, 검사·보류 상태를 확인하세요."
+                    : "완제품 LOT별 출하 가능한 수량과 품질 상태를 확인하세요.",
+              }}
+            />
+          ) : active?.view === "production_summary" ||
+            active?.view === "quality_summary" ? (
+            <KpiReport
+              key={pathname}
+              ctx={ctx}
+              quality={active.view === "quality_summary"}
             />
           ) : active?.view ? (
             <ReportPage key={pathname} ctx={ctx} config={active} />
@@ -370,7 +499,7 @@ export function MesApp() {
           ) : (
             <div className="empty">
               <h1>화면을 찾을 수 없습니다.</h1>
-              <Link href="/">워크스페이스로 이동</Link>
+              <Link href="/dashboard">운영 대시보드로 이동</Link>
             </div>
           )}
         </main>

@@ -417,7 +417,12 @@ def register_list(name, model, permission):
             for row in result["items"]:
                 product = await owned(db, Product, row["product_id"], site)
                 unit = await owned(db, Master, product.unit_id, site)
-                row.update(product_name=product.name, product_code=product.code, unit=unit.code)
+                row.update(
+                    product_name=product.name,
+                    product_code=product.code,
+                    product_type=product.type,
+                    unit=unit.code,
+                )
                 inspection = await db.scalar(
                     select(Inspection)
                     .where(Inspection.site_id == site, Inspection.lot_id == row["id"])

@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   turbopack: { root: process.cwd() },
+  async redirects() {
+    return [{ source: "/monitoring/line-realtime", destination: "/c/equipment-monitoring", permanent: false }];
+  },
   async rewrites() {
     return [
       {

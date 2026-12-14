@@ -258,6 +258,7 @@ async def options(
                 + str(r.get("name", r.get("title", r.get("number", "")))),
                 "status": r.get("status"),
                 "active": r.get("active", True),
+                **({"quantity": str(r["quantity"])} if source == "shipments" else {}),
             }
             for r in data["items"]
         ],

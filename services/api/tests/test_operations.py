@@ -75,6 +75,9 @@ async def test_full_flow_holds_trace_and_ledger(ctx):
     c = ctx["client"]
     raw, order, customer, wh = await manufactured(c)
     fg = order["output_lot_id"]
+    lot_rows = (await c.get(OPS + "/lots")).json()["items"]
+    assert next(r for r in lot_rows if r["id"] == raw["id"])["product_type"] == "RAW"
+    assert next(r for r in lot_rows if r["id"] == fg)["product_type"] == "FG"
     shipment = {"code": "SHIP1", "lot_id": fg, "customer_id": customer["id"], "quantity": "2"}
     await post(c, "/shipments", shipment, status=409)
     await accepted(c, fg)

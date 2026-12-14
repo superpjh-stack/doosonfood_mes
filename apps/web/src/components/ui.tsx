@@ -12,7 +12,7 @@ export function Badge({ value }: { value: unknown }) {
   const v = String(value);
   return (
     <span
-      className={`badge ${["PUBLISHED", "true", "SUCCESS"].includes(v) ? "good" : ["false", "FAILURE"].includes(v) ? "bad" : v === "DRAFT" ? "warn" : "neutral"}`}
+      className={`badge ${["PUBLISHED", "true", "SUCCESS", "PASS", "COMPLETED", "ACTIVE", "CLOSED"].includes(v) ? "good" : ["false", "FAILURE", "FAIL", "FAULT"].includes(v) ? "bad" : ["DRAFT", "PENDING", "RELEASED", "IN_PROGRESS"].includes(v) ? "warn" : "neutral"}`}
     >
       {v === "true" ? "사용중" : v === "false" ? "사용 중지" : label(value)}
     </span>
@@ -31,7 +31,10 @@ export function ErrorBox({
       <div>
         <strong>{error.message}</strong>
         {error instanceof ApiError && error.requestId && (
-          <small>요청 번호 {error.requestId}</small>
+          <details className="error-reference">
+            <summary>문의용 요청 번호</summary>
+            <small>{error.requestId}</small>
+          </details>
         )}
         {retry && (
           <button className="text-button" onClick={retry}>
@@ -52,14 +55,16 @@ export function Loading() {
 }
 export function Empty({
   message = "조건에 맞는 데이터가 없습니다.",
+  hint = "검색 조건을 확인해 주세요. 새 기록은 화면 상단의 등록 버튼에서 추가할 수 있습니다.",
 }: {
   message?: string;
+  hint?: string;
 }) {
   return (
     <div className="empty">
       <PackageOpen size={36} strokeWidth={1.25} />
       <strong>{message}</strong>
-      <span>검색 조건을 바꾸거나 새 데이터를 등록하세요.</span>
+      <span>{hint}</span>
     </div>
   );
 }

@@ -13,7 +13,7 @@ async function login(page: Page) {
   await page.getByLabel("비밀번호", { exact: true }).fill(creds.password);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "제조 운영의 기준을 한곳에서" }),
+    page.getByRole("heading", { name: "운영 대시보드" }),
   ).toBeVisible();
 }
 test("로그인·워크스페이스·목록과 화면 폭", async ({ page }) => {
@@ -36,6 +36,10 @@ test("로그인·워크스페이스·목록과 화면 폭", async ({ page }) => 
     fullPage: true,
     animations: "disabled",
   });
+  await page
+    .locator(".nav-section > summary")
+    .filter({ hasText: "기준정보" })
+    .click();
   await page.getByRole("link", { name: "품목마스터", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "품목마스터", exact: true }),
@@ -75,7 +79,7 @@ test("품목 생성·개정 발행·BOM 구성·발행", async ({ page }) => {
   const code = "E2E-" + Date.now();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("코드").fill(code);
-  await dialog.getByLabel("이름").fill("브라우저 검증 품목");
+  await dialog.getByLabel("품목명").fill("브라우저 검증 품목");
   await dialog.getByLabel("품목 유형").selectOption("FG");
   await dialog.getByLabel("기본 단위").selectOption({ label: "EA · 개" });
   await dialog.getByRole("button", { name: "저장", exact: true }).click();
@@ -175,7 +179,9 @@ test("사용자 등록과 조회 역할의 버튼·직접 쓰기 차단", async 
   const password = "Viewer-" + Date.now() + "-Test";
   await d.getByRole("textbox", { name: "아이디", exact: true }).fill(username);
   await d.getByLabel("초기 비밀번호 (12자 이상)").fill(password);
-  await d.getByRole("textbox", { name: "이름", exact: true }).fill("조회 검증 사용자");
+  await d
+    .getByRole("textbox", { name: "이름", exact: true })
+    .fill("조회 검증 사용자");
   await d.getByLabel("조회 전용", { exact: true }).check();
   await d.getByRole("button", { name: "저장", exact: true }).click();
   await expect(d).toHaveCount(0);

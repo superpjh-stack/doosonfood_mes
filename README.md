@@ -130,3 +130,11 @@ E2E는 실행 중인 로컬 앱에 `.local/login.txt`로 로그인합니다. 제
 - 생산 최종 완료 시 양품/손실 수량과 손실 사유를 입력할 수 있습니다. 양품만 재고에 반영합니다. 여러 차례 부분 완료·재작업은 지원하지 않습니다.
 - AI는 기본 로컬 집계 모드이며 원장 근거를 저장합니다. 선택적 원격 연결은 서버 환경변수 `AI_ENDPOINT`(HTTPS chat-completion 형식), `AI_MODEL`, `AI_API_KEY` 설정 및 AI 설정의 REMOTE 확정이 필요합니다. 현재 연결 자격증명이 없으므로 실제 원격 요청을 수행하지 않았습니다. 원격 어댑터는 모의 응답으로 검증했습니다.
 - 설비 수집 API는 인증·사업장·equipment.write·Origin·CSRF·Idempotency-Key를 요구합니다. 실제 PLC·게이트웨이 프로토콜 어댑터와 장비 전용 인증은 운영 설치에서 구성해야 합니다. 수동 수집 기록은 설비 현황 화면에서 입력할 수 있습니다.
+
+## 사업계획서 기준정보
+
+제공된 사업계획서의 공정·제품군·장비 구성 및 KPI 목표를 반영했습니다. [반영 근거와 확인 대기 항목](docs/reference/2026-12-13-business-plan-alignment.md)을 참고하세요. 로컬 개발 사업장에 `python3 scripts/import_business_plan.py --site DS-DEMO`로 중복 없이 등록할 수 있습니다. 계획 장비는 초안이며 실제 가동·설치 완료를 뜻하지 않습니다.
+
+## 연결된 업무 샘플 100건
+
+로컬 DS-DEMO에 `python3 scripts/seed_workflow_samples.py`로 프로세스가 연결된 주요 업무 샘플 100건을 준비할 수 있습니다. `SAMPLE100` 코드로 검색하세요. 기준정보·자동 원장·감사는 별도이며 설비 샘플은 추가하지 않습니다. 재실행 중복 방지를 위해 `.local/sample100/manifest.json`을 보존하세요. [구성 및 검증 결과](docs/verification/2026-12-13-workflow-samples-100.md).
